@@ -1,0 +1,24 @@
+---
+- name: Installation WordPress
+  hosts: web
+  become: yes
+
+  vars:
+    mysql_root_password: examplerootPW
+    mysql_databases:
+      - name: wordpress
+
+    mysql_users:
+      - name: example
+        host: localhost
+        password: examplePW
+        priv: "wordpress.*:ALL"
+
+    apache_vhosts:
+      - servername: localhost
+        documentroot: /var/www/html
+
+  roles:
+    - geerlingguy.apache
+    - geerlingguy.mysql
+    - wordpress

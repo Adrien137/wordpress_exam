@@ -1,0 +1,58 @@
+#SPDX-License-Identifier: MIT-0
+---
+- name: Installer paquets PHP nécessaires
+  apt:
+    name:
+      - php
+      - libapache2-mod-php
+      - php-mysql
+      - wget
+      - unzip
+    state: present
+    update_cache: yes
+
+- name: Supprimer page par défaut Apache
+  file:
+    path: /var/www/html/index.html
+    state: absent
+
+- name: Télécharger WordPress
+  get_url:
+    url: https://wordpress.org/latest.zip
+    dest: /tmp/latest.zip
+
+- name: Décompresser WordPress
+  unarchive:
+    src: /tmp/latest.zip
+    dest: /var/www/html/
+    remote_src: yes
+
+- name: Définir permissions
+  file:
+    path: /var/www/html
+    owner: www-data
+    group: www-data
+    mode: "0755"
+    recurse: yes
+
+- name: Copier wp-config
+  copy:
+    src: /var/www/html/wordpress/wp-config-sample.php
+    dest: /var/www/html/wordpress/wp-config.php
+    remote_src: yes
+
+- name: Configurer base de données dans wp-config
+  replace:
+    path: /var/www/html/wordpress/wp-config.php
+    regexp: "{{ item.regexp }}"
+    replace: "{{ item.replace }}"
+  loop:
+    - { regexp: "database_name_here", replace: "wordpress" }
+    - { regexp: "username_here", replace: "example" }
+    - { regexp: "password_here", replace: "examplePW" }
+
+- name: Activer module rewrite
+  apache2_module:
+    name: rewrite
+    state: present
+  notify: Restart Apache
